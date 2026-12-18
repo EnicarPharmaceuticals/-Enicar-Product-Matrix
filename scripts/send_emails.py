@@ -131,10 +131,18 @@ def main():
         if smtp is not None:
             smtp.quit()
 
-    if done:
+    # A dry run is a preview and must change nothing. It used to mark the emails
+    # it previewed as DRY_RUN_LOGGED, which takes them out of the queue for good:
+    # on 18 Dec 2026 a manually triggered run (manual runs default to dry) did
+    # exactly that to the 15-day expiry alerts for KD/1090 and KD/1210, which
+    # were therefore never delivered. Now only a real send marks anything, and a
+    # preview leaves every email PENDING for the next live run.
+    if done and not dry_run:
         mark_sent(url, token, done, dry_run)
-        print(f"marked {len(done)} email(s) as "
-              f"{'DRY_RUN_LOGGED' if dry_run else 'SENT'}")
+        print(f"marked {len(done)} email(s) as SENT")
+    elif done:
+        print(f"dry run: {len(done)} email(s) previewed and left PENDING - "
+              f"nothing was sent or marked")
     if unresolved:
         print(f"{unresolved} email(s) left PENDING - recipients not configured")
         sys.exit(1)
